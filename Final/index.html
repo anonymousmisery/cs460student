@@ -75,6 +75,8 @@
       glass:    ['Material.026', 'Material.018']
     };
 
+    var INTERIOR_BLACK = ['Material.030'];
+
     var renderer, scene, camera, controls, effect, stats, pane;
     var ambientLight, light;
     var turntable, carPivot;
@@ -389,6 +391,15 @@
       });
       console.log('Materials in model:', Object.keys(materials));
       console.log('Auto-detected parts:', JSON.stringify(window.SCENE.roles));
+
+      INTERIOR_BLACK.forEach(function(key) {
+        if (!materials[key]) return;
+        var m = materials[key].material;
+        m.color.set(0x050505);
+        m.metalness = 0.2;
+        m.roughness = 0.15;
+        m.needsUpdate = true;
+      });
 
       window.SCENE.car = car;
       window.SCENE.roles.paint.forEach(upgradePaint);
