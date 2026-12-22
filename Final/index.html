@@ -36,8 +36,6 @@
       letter-spacing: 2px;
     }
   </style>
-
-  <!-- Stats.js widget -->
   <script src="https://mrdoob.github.io/stats.js/build/stats.min.js"></script>
 
   <script type="importmap">
@@ -65,18 +63,15 @@
     import { AnaglyphEffect } from 'three/addons/effects/AnaglyphEffect.js';
     import { Pane } from 'https://cdn.jsdelivr.net/npm/tweakpane@4.0.5/dist/tweakpane.min.js';
 
-    // the car model (put DravitM3.glb next to this file)
-    // if DravitM3.glb is missing we fall back to the three.js example car so the page still works
     var MODEL_FILE = 'DravitM3.glb';
     var FALLBACK_FILE = 'ferrari.glb';
-    var CAR_LENGTH = 4.79; // real G80 M3 length in meters, used to auto-scale any model
+    var CAR_LENGTH = 4.79;
 
-    // which materials in DravitM3.glb are which part (found by highlighting each material)
     var KNOWN_PARTS = {
       paint:    ['Material.001'],
-      rims:     ['Material.003', 'Material.004'],   // 004 also covers the window trim (Shadowline)
+      rims:     ['Material.003', 'Material.004'],
       calipers: ['Material.009'],
-      leather:  ['Material.029'],                   // bucket seats
+      leather:  ['Material.029'],
       glass:    ['Material.026', 'Material.018']
     };
 
@@ -85,9 +80,6 @@
     var turntable, carPivot;
     var clock = new THREE.Clock();
 
-    //
-    // G80 M3 OPTIONS
-    //
     var PAINTS = {
       'Dravit Grey':            { color: '#4f5256', finish: 'Gloss' },
       'Isle of Man Green':      { color: '#14503a', finish: 'Gloss' },
@@ -108,10 +100,9 @@
     };
 
     var RIMS = {
-      '826M Black':  '#0c0c0e',
-      'Orbit Grey':  '#4a4d52',
-      'Silver':      '#c9ccd0',
-      'Gold Bronze': '#8a6a3a'
+      'Black':  { color: '#0c0c0e', metalness: 0.6, roughness: 0.35 },
+      'Bronze': { color: '#8a6a3a', metalness: 1.0, roughness: 0.35 },
+      'Chrome': { color: '#f0f0f0', metalness: 1.0, roughness: 0.05 }
     };
 
     var CALIPERS = {
@@ -129,9 +120,6 @@
       'Tartufo':             '#5a3a28'
     };
 
-    //
-    // LIGHTING PRESETS
-    //
     var PRESETS = {
       'Studio': {
         background: 0x1b1f27, ambient: 0xffffff, ambientIntensity: 0.4,
@@ -150,9 +138,6 @@
       }
     };
 
-    //
-    // AUTO-DETECT which material is which part, by name
-    //
     var ROLE_PATTERNS = {
       paint:   /paint|body|carpaint|exterior|karosserie/i,
       rims:    /rim|alloy|wheel(?!.*(tire|tyre|rubber))/i,
@@ -168,9 +153,6 @@
       glass:   /^$/
     };
 
-    //
-    // SETTINGS and HELPER for TWEAKPANE
-    //
     window['SCENE'] = {
       'anaglyph': false,
       'spin': true,
@@ -180,15 +162,14 @@
 
       'car': null,
       'car_box': null,
-      'materials': {},           // name -> material
+      'materials': {},
       'roles': { paint: [], rims: [], calipers: [], leather: [], glass: [] },
       'mapping': { paint: '', rims: '', calipers: '', leather: '', glass: '' },
 
       'paint_preset': 'Dravit Grey',
       'paint': '#4f5256',
       'finish': 'Gloss',
-      'rim_preset': '826M Black',
-      'rim_color': '#0c0c0e',
+      'rim_preset': 'Black',
       'caliper_preset': 'M Red',
       'caliper_color': '#b5121b',
       'leather_preset': 'Kyalami Orange',
@@ -199,12 +180,11 @@
       'interior': false,
       'saved_view': null,
 
-      // Jonathan's actual car: G80 M3, 6-speed manual, Dravit Grey, Kyalami Orange carbon buckets, black 826M wheels
       'my_car': function() {
         var S = window['SCENE'];
         S.paint_preset = 'Dravit Grey';   S.paint = PAINTS['Dravit Grey'].color;  S.finish = 'Gloss';
         S.leather_preset = 'Kyalami Orange'; S.leather_color = LEATHER['Kyalami Orange'];
-        S.rim_preset = '826M Black';      S.rim_color = RIMS['826M Black'];
+        S.rim_preset = 'Black';
         S.caliper_preset = 'M Red';       S.caliper_color = CALIPERS['M Red'];
         applyAll();
         pane.refresh();
@@ -218,7 +198,6 @@
 
     window.onload = function() {
 
-      // RENDERER
       renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(window.devicePixelRatio);
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -230,17 +209,14 @@
       effect = new AnaglyphEffect(renderer);
       effect.setSize(window.innerWidth, window.innerHeight);
 
-      // stats.js widget
       stats = new Stats();
       document.body.appendChild(stats.domElement);
 
-      // SCENE + reflections from a procedural studio environment
       scene = new THREE.Scene();
       var pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.fog = new THREE.Fog(0x1b1f27, 10, 25);
 
-      // CAMERA
       camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.01, 10000);
       camera.position.set(5.0, 1.8, -5.5);
 
@@ -252,7 +228,6 @@
       controls.maxPolarAngle = THREE.MathUtils.degToRad(88);
       controls.update();
 
-      // LIGHTS
       ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
       scene.add(ambientLight);
 
@@ -268,7 +243,6 @@
       light.shadow.normalBias = 0.02;
       scene.add(light);
 
-      // SHOWROOM FLOOR
       var floor = new THREE.Mesh(
         new THREE.CircleGeometry(30, 64),
         new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 0.6, metalness: 0.2 })
@@ -283,7 +257,6 @@
       grid.material.opacity = 0.35;
       scene.add(grid);
 
-      // TURNTABLE (the car sits on it and spins with it)
       turntable = new THREE.Group();
       scene.add(turntable);
 
@@ -303,7 +276,6 @@
       ring.position.y = 0.08;
       turntable.add(ring);
 
-      // separate pivot so the 180 degree slerp doesn't fight the turntable spin
       carPivot = new THREE.Group();
       carPivot.position.y = 0.08;
       turntable.add(carPivot);
@@ -316,9 +288,6 @@
       animate();
     };
 
-    //
-    // LOAD THE CAR
-    //
     function loadCar(file, allowFallback) {
       var dracoLoader = new DRACOLoader();
       dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
@@ -345,12 +314,11 @@
 
     function setupCar(car) {
 
-      // 1) auto-scale + center any model so it is life-size and sits on the turntable
       car.updateMatrixWorld(true);
       var box = new THREE.Box3().setFromObject(car);
       var size = box.getSize(new THREE.Vector3());
       if (size.x > size.z) {
-        car.rotation.y = Math.PI / 2;  // make the long axis point along z
+        car.rotation.y = Math.PI / 2;
         car.updateMatrixWorld(true);
         box.setFromObject(car);
         size = box.getSize(new THREE.Vector3());
@@ -366,7 +334,6 @@
       car.updateMatrixWorld(true);
       window.SCENE.car_box = new THREE.Box3().setFromObject(car);
 
-      // 2) collect every material, turn on shadows
       var materials = {};
       car.traverse(function(o) {
         if (!o.isMesh) return;
@@ -383,7 +350,24 @@
       });
       window.SCENE.materials = materials;
 
-      // 3) which material is the paint, rims, calipers, leather and glass
+      var rimCopy = null;
+      KNOWN_PARTS.rims.forEach(function(key) {
+        if (!materials[key]) return;
+        var shared = materials[key].material;
+        car.traverse(function(o) {
+          if (!o.isMesh || o.material !== shared) return;
+          var bb = new THREE.Box3().setFromObject(o);
+          if (bb.max.y < 0.8) {
+            if (!rimCopy) { rimCopy = shared.clone(); rimCopy.name = 'Wheels'; }
+            o.material = rimCopy;
+          }
+        });
+      });
+      if (rimCopy) {
+        materials['Wheels'] = { material: rimCopy, meshes: [] };
+        KNOWN_PARTS.rims = ['Wheels'];
+      }
+
       Object.keys(ROLE_PATTERNS).forEach(function(role) {
         var known = KNOWN_PARTS[role].filter(function(k) { return materials[k]; });
         if (known.length) {
@@ -406,7 +390,6 @@
       console.log('Materials in model:', Object.keys(materials));
       console.log('Auto-detected parts:', JSON.stringify(window.SCENE.roles));
 
-      // the paint gets upgraded to a physical material so it can have clearcoat
       window.SCENE.car = car;
       window.SCENE.roles.paint.forEach(upgradePaint);
       carPivot.add(car);
@@ -416,7 +399,6 @@
       applyAll();
     }
 
-    // replace a MeshStandardMaterial with a MeshPhysicalMaterial (keeps textures) so clearcoat works
     function upgradePaint(key) {
       var entry = window.SCENE.materials[key];
       if (!entry || entry.material.isMeshPhysicalMaterial) return;
@@ -444,13 +426,10 @@
         .map(function(e) { return e.material; });
     }
 
-    //
-    // APPLY THE CURRENT OPTIONS TO THE MODEL
-    //
     function applyPaint() {
       var f = FINISHES[window.SCENE.finish];
       mats('paint').forEach(function(m) {
-      if (m.map) m.map = null;  // solid paint color instead of a baked texture
+      if (m.map) m.map = null;
       m.color.set(window.SCENE.paint);
       m.metalness = f.metalness;
       m.roughness = f.roughness;
@@ -465,9 +444,18 @@
         m.needsUpdate = true;
       });
     }
+    function applyRims() {
+      var r = RIMS[window.SCENE.rim_preset];
+      mats('rims').forEach(function(m) {
+        if (m.map) m.map = null;
+        m.color.set(r.color);
+        m.metalness = r.metalness;
+        m.roughness = r.roughness;
+        m.needsUpdate = true;
+      });
+    }
     function applyGlass() {
       mats('glass').forEach(function(m) {
-      // dark tinted glass: more tint = darker and less see-through
       var t = window.SCENE.glass_tint;
       m.transparent = true;
       m.color.set(0x0a0d12);
@@ -480,7 +468,7 @@
     }
     function applyAll() {
       applyPaint();
-      applyColor('rims', window.SCENE.rim_color);
+      applyRims();
       applyColor('calipers', window.SCENE.caliper_color);
       applyColor('leather', window.SCENE.leather_color);
       applyGlass();
@@ -506,9 +494,6 @@
       if (pane) pane.refresh();
     }
 
-    //
-    // INTERIOR CAMERA (sit inside the car and drag to look around)
-    //
     function toggleInterior() {
       var S = window.SCENE;
       if (!S.car) return;
@@ -518,7 +503,7 @@
         S.saved_view = { pos: camera.position.clone(), target: controls.target.clone(), spin: S.spin };
         S.spin = false;
 
-        var b = S.car_box;   // box in the car pivot's space
+        var b = S.car_box;
         var h = b.max.y - b.min.y;
         var eye = new THREE.Vector3(0, b.min.y + h * 0.7, 0);
         carPivot.updateMatrixWorld(true);
@@ -527,7 +512,6 @@
         carPivot.localToWorld(ahead);
         var dir = ahead.sub(eye).normalize();
 
-        // orbit around the eye point with a tiny radius = looking around from the seat
         controls.target.copy(eye);
         camera.position.copy(eye).addScaledVector(dir, -0.05);
         controls.minDistance = 0.01;
@@ -551,14 +535,11 @@
       }
       camera.updateProjectionMatrix();
       controls.update();
-      interiorButton.title = S.interior ? 'Exit Interior' : 'Sit Inside!';
+      interiorButton.title = S.interior ? 'Exit Interior' : 'Interior';
       pane.refresh();
     }
     var interiorButton;
 
-    //
-    // USER INTERFACE
-    //
     function setupSceneUI() {
       pane = new Pane({ title: 'M3 Configurator' });
 
@@ -589,7 +570,6 @@
 
       pane.addButton({ title: 'My M3 (Dravit Grey / Kyalami Orange)' }).on('click', S.my_car);
 
-      // EXTERIOR
       var ext = pane.addFolder({ title: 'Exterior' });
       ext.addBinding(S, 'paint_preset', { label: 'Paint', options: optionsOf(PAINTS) })
         .on('change', function(ev) {
@@ -602,29 +582,24 @@
       ext.addBinding(S, 'finish', { label: 'Finish', options: { Gloss: 'Gloss', 'Matte (Frozen)': 'Matte' } })
         .on('change', applyPaint);
       ext.addBinding(S, 'rim_preset', { label: 'Wheels', options: optionsOf(RIMS) })
-        .on('change', function(ev) { S.rim_color = RIMS[ev.value]; applyColor('rims', S.rim_color); pane.refresh(); });
-      ext.addBinding(S, 'rim_color', { label: 'Wheel Color' })
-        .on('change', function(ev) { applyColor('rims', ev.value); });
+        .on('change', applyRims);
       ext.addBinding(S, 'caliper_preset', { label: 'Calipers', options: optionsOf(CALIPERS) })
         .on('change', function(ev) { S.caliper_color = CALIPERS[ev.value]; applyColor('calipers', S.caliper_color); pane.refresh(); });
       ext.addBinding(S, 'glass_tint', { label: 'Window Tint', min: 0, max: 1 }).on('change', applyGlass);
 
-      // INTERIOR
       var int = pane.addFolder({ title: 'Interior' });
       int.addBinding(S, 'leather_preset', { label: 'Bucket Seats', options: optionsOf(LEATHER) })
         .on('change', function(ev) { S.leather_color = LEATHER[ev.value]; applyColor('leather', S.leather_color); pane.refresh(); });
       int.addBinding(S, 'leather_color', { label: 'Custom Color' })
         .on('change', function(ev) { applyColor('leather', ev.value); });
-      interiorButton = int.addButton({ title: 'Sit Inside!' });
+      interiorButton = int.addButton({ title: 'Interior' });
       interiorButton.on('click', toggleInterior);
 
-      // CAR
       var carui = pane.addFolder({ title: 'Car' });
       carui.addBinding(S, 'wireframe', { label: 'Wireframe' })
         .on('change', function(ev) { setWireframe(ev.value); });
       carui.addButton({ title: 'rotate 180!' }).on('click', function() { S.do_rotate_car(); });
 
-      // PART MAPPING: fix any part the auto-detect guessed wrong
       var names = { '(none)': '' };
       Object.keys(S.materials).sort().forEach(function(k) { names[k] = k; });
       var parts = pane.addFolder({ title: 'Part Mapping', expanded: false });
@@ -644,21 +619,18 @@
       effect.setSize(window.innerWidth, window.innerHeight);
     }
 
-    // targets for the 180 degree rotation
     var q180 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-    var qIdentity = new THREE.Quaternion(); // (x=0, y=0, z=0, w=1)
+    var qIdentity = new THREE.Quaternion();
 
     function animate() {
       requestAnimationFrame(animate);
 
       var dt = Math.min(clock.getDelta(), 0.1);
 
-      // turntable spin
       if (window.SCENE.spin) {
         turntable.rotation.y += window.SCENE.spin_speed * dt;
       }
 
-      // smooth 180 degree flip with quaternion slerp
       if (window.SCENE.car && !window.SCENE.interior) {
         var target = window.SCENE.rotate_car ? q180 : qIdentity;
         carPivot.quaternion.slerp(target, 1 - Math.pow(0.02, dt));
