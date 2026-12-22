@@ -10,6 +10,8 @@ and seat color and there is a feature where you can sit inside of the car with a
 
 LIVE DEMO: https://anonymousmisery.github.io/cs460student/Final/
 
+TEASER: https://anonymousmisery.github.io/cs460student/Final/?teaser
+
 FEATURES:
 
 Exterior
