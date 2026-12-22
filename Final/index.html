@@ -77,6 +77,10 @@
 
     var INTERIOR_BLACK = ['Material.030'];
 
+    var TEASER = new URLSearchParams(window.location.search).has('teaser');
+    var TEASER_PAINTS = ['Dravit Grey', 'Isle of Man Green', 'Portimao Blue', 'Sao Paulo Yellow', 'Toronto Red', 'Frozen Portimao Blue'];
+    var teaserTime = 0;
+
     var renderer, scene, camera, controls, effect, stats, pane;
     var ambientLight, light;
     var turntable, carPivot;
@@ -214,6 +218,13 @@
       stats = new Stats();
       document.body.appendChild(stats.domElement);
 
+      if (TEASER) {
+        stats.domElement.style.display = 'none';
+        document.getElementById('title').style.display = 'none';
+        document.getElementById('loading').style.display = 'none';
+        document.body.style.cursor = 'none';
+      }
+
       scene = new THREE.Scene();
       var pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -283,6 +294,12 @@
       turntable.add(carPivot);
 
       setupSceneUI();
+      if (TEASER) {
+        pane.hidden = true;
+        controls.enabled = false;
+        camera.position.set(4.6, 1.3, -4.9);
+        window.SCENE.spin_speed = 0.35;
+      }
       applyPreset('Studio');
       loadCar(MODEL_FILE, true);
 
@@ -300,7 +317,7 @@
       loader.load(file, function(gltf) {
         setupCar(gltf.scene);
       }, function(xhr) {
-        if (xhr.total) {
+        if (xhr.total && !TEASER) {
           document.getElementById('loading').innerHTML =
             'LOADING CAR... ' + Math.round(xhr.loaded / xhr.total * 100) + '%';
         }
@@ -645,6 +662,21 @@
       if (window.SCENE.car && !window.SCENE.interior) {
         var target = window.SCENE.rotate_car ? q180 : qIdentity;
         carPivot.quaternion.slerp(target, 1 - Math.pow(0.02, dt));
+      }
+
+      if (TEASER && window.SCENE.car) {
+        teaserTime += dt;
+        var name = TEASER_PAINTS[Math.floor(teaserTime / 2.5) % TEASER_PAINTS.length];
+        var paintGoal = PAINTS[name];
+        var f = FINISHES[paintGoal.finish];
+        var k = 1 - Math.pow(0.05, dt);
+        var goal = new THREE.Color(paintGoal.color);
+        mats('paint').forEach(function(m) {
+          m.color.lerp(goal, k);
+          m.metalness += (f.metalness - m.metalness) * k;
+          m.roughness += (f.roughness - m.roughness) * k;
+          if (m.isMeshPhysicalMaterial) m.clearcoat += (f.clearcoat - m.clearcoat) * k;
+        });
       }
 
       controls.update();
